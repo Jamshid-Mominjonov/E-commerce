@@ -6,9 +6,12 @@
 - **Modellar:** `freezed` + `json_serializable`
 - **Holat:** `provider`, token `shared_preferences` da saqlanadi
 
+## Dizayn
+UI [Overflow: Online Shop user flow](https://overflow.io/s/W2U581Q9/) asosida: Welcome, Sign in / Sign up, Product List, Product Details, Reviews, Cart (Delete item / Empty cart), Shipping Address, Payment Method, Checkout, Congratulations.
+
 ## Imkoniyatlar
 - Login (`POST /auth/login`), demo: `mor_2314` / `83r5^_`
-- Mahsulotlar, kategoriyalar, kategoriya bo'yicha filtr, qidiruv, saralash
+- Platzi Store kabi: mahsulotlar ro'yxati (grid/list), kategoriyalar sahifasi va kategoriya mahsulotlari (`GET /products/categories`, `GET /products/category/{name}`), nom bo'yicha qidiruv, narx oralig'i, reyting va saralash filtrlari, o'xshash mahsulotlar, sevimlilar
 - Mahsulot sahifasi (`GET /products/{id}`), miqdor tanlash
 - Savat va buyurtma berish (`POST /carts`)
 - Profil (`GET /users`) va buyurtmalar tarixi (`GET /carts/user/{id}`)
@@ -26,10 +29,10 @@ lib/
 ├── data/
 │   ├── models/                      freezed modellar: Product, Rating, Cart, CartProduct, User, Name, Address, Geolocation, LoginRequest, AuthToken
 │   └── services/                    ProductService, CartService, UserService, AuthService (barcha CRUD metodlari)
-├── providers/                       AuthProvider, ProductProvider, CartProvider
+├── providers/                       AuthProvider, ProductProvider (filtrlar), CartProvider, FavoritesProvider
 └── presentation/
-    ├── screens/                     login, main, home, product_detail, cart, profile
-    └── widgets/                     product_card, common
+    ├── screens/                     welcome, login, sign_up, main, home (Product List), product_detail, reviews, categories, category_products, favorites, cart, checkout_screens, profile
+    └── widgets/                     product_card, filter_sheet, cart_button, common
 postman/FakeStoreAPI.postman_collection.json   29 ta so'rov + testlar
 ```
 

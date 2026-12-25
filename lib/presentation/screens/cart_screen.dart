@@ -1,151 +1,221 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/auth_provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/cart_provider.dart';
 import '../widgets/common.dart';
+import 'checkout_screens.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
-  Future<void> _checkout(BuildContext context) async {
+  Future<void> _deleteAll(BuildContext context) async {
     final cart = context.read<CartProvider>();
-    final userId = context.read<AuthProvider>().user?.id ?? 1;
-    try {
-      final created = await cart.checkout(userId);
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
-          title: const Text('Buyurtma qabul qilindi'),
-          content: Text(
-            'POST /carts muvaffaqiyatli.\nSavat ID: ${created.id}, '
-            'mahsulotlar: ${created.products.length} xil',
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (context.mounted) showMessage(context, 'Xatolik: $e');
-    }
+    final ok = await confirmDialog(
+      context,
+      title: 'Empty Cart',
+      message: 'Are you sure you want to remove all items from your cart?',
+      confirm: 'Empty Cart',
+    );
+    if (ok) cart.clear();
+  }
+
+  Future<void> _deleteItem(BuildContext context, CartItem item) async {
+    final cart = context.read<CartProvider>();
+    final ok = await confirmDialog(
+      context,
+      title: 'Delete "${item.product.title}"',
+      message: 'Are you sure you want to delete this item from your cart?',
+      confirm: 'Delete',
+    );
+    if (ok) cart.remove(item.product);
   }
 
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
-    final theme = Theme.of(context);
+    final items = cart.items;
     return Scaffold(
-      appBar: AppBar(title: const Text('Savat')),
-      body: cart.items.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.shopping_cart_outlined,
-                    size: 72,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text("Savat bo'sh"),
-                ],
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: cart.items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final item = cart.items[index];
-                final product = item.product;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 64,
-                          height: 64,
-                          child: NetImage(url: product.image),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                product.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                money(item.total),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => cart.decrease(product),
-                          icon: const Icon(Icons.remove_circle_outline),
-                        ),
-                        Text('${item.quantity}'),
-                        IconButton(
-                          onPressed: () => cart.add(product),
-                          icon: const Icon(Icons.add_circle_outline),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+      appBar: backAppBar(
+        context,
+        actions: [
+          if (items.isNotEmpty)
+            IconButton(
+              tooltip: 'Delete All',
+              onPressed: () => _deleteAll(context),
+              icon: const Icon(Icons.delete_sweep_outlined),
             ),
-      bottomNavigationBar: cart.items.isEmpty
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
+        ],
+      ),
+      body: items.isEmpty
+          ? const _EmptyCart()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ScreenTitle('Your Cart', subtitle: '${cart.count} items'),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(color: AppColors.line),
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      final product = item.product;
+                      return Row(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.tile(product.id),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: NetImage(url: product.image),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  product.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    _QtyButton(
+                                      icon: Icons.remove,
+                                      onTap: () => cart.decrease(product),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: Text('${item.quantity}'),
+                                    ),
+                                    _QtyButton(
+                                      icon: Icons.add,
+                                      onTap: () => cart.add(product),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            money(item.total),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete item',
+                            onPressed: () => _deleteItem(context, item),
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: AppColors.textGrey,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ShippingAddressScreen(),
+                        ),
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Jami (${cart.count} ta)'),
+                          const Text('Check Out'),
                           Text(
                             money(cart.total),
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.all(16),
-                      ),
-                      onPressed: cart.checkingOut
-                          ? null
-                          : () => _checkout(context),
-                      icon: const Icon(Icons.payment),
-                      label: const Text('Buyurtma berish'),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Icon(icon, size: 14),
+      ),
+    );
+  }
+}
+
+class _EmptyCart extends StatelessWidget {
+  const _EmptyCart();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.shopping_cart_outlined,
+              size: 48,
+              color: AppColors.textGrey,
+            ),
+            const SizedBox(height: 16),
+            const Text('Your cart is empty', style: TextStyle(fontSize: 20)),
+            const SizedBox(height: 4),
+            const Text(
+              'Looking for ideas?',
+              style: TextStyle(color: AppColors.textGrey),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => Navigator.of(context).popUntil(
+                (route) => route.isFirst || route.settings.name == 'main',
+              ),
+              child: const Text('Explore from Products'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

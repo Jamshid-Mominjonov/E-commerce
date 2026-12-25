@@ -63,6 +63,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<int> register(User newUser) async {
+    final response = await _userService.addUser(newUser);
+    return (response['id'] as num?)?.toInt() ?? 0;
+  }
+
   Future<void> logout() async {
     token = null;
     user = null;

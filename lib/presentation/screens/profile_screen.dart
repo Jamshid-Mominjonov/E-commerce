@@ -34,11 +34,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profil'),
+        title: const Text('Profile'),
         actions: [
           IconButton(
-            tooltip: 'Chiqish',
-            onPressed: auth.logout,
+            tooltip: 'Sign out',
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              await auth.logout();
+              navigator.popUntil((route) => route.isFirst);
+            },
             icon: const Icon(Icons.logout),
           ),
         ],
@@ -93,22 +97,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('Buyurtmalarim', style: theme.textTheme.titleMedium),
+                Text('My orders', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 if (cart.ordersLoading)
                   const Center(child: CircularProgressIndicator())
                 else if (cart.orders.isEmpty)
-                  const Text("Buyurtmalar yo'q")
+                  const Text('No orders yet')
                 else
                   for (final order in cart.orders)
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.receipt_long),
-                        title: Text('Savat #${order.id}'),
+                        title: Text('Order #${order.id}'),
                         subtitle: Text(
-                          '${order.products.length} xil mahsulot, '
+                          '${order.products.length} products, '
                           '${order.products.fold(0, (s, p) => s + p.quantity)}'
-                          ' dona',
+                          ' pcs',
                         ),
                         trailing: Text(
                           order.date == null

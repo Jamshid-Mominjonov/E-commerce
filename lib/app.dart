@@ -9,10 +9,10 @@ import 'data/services/auth_service.dart';
 import 'data/services/cart_service.dart';
 import 'data/services/product_service.dart';
 import 'data/services/user_service.dart';
-import 'presentation/screens/login_screen.dart';
-import 'presentation/screens/main_screen.dart';
+import 'presentation/screens/welcome_screen.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/favorites_provider.dart';
 import 'providers/product_provider.dart';
 
 class ECommerceApp extends StatefulWidget {
@@ -51,15 +51,15 @@ class _ECommerceAppState extends State<ECommerceApp> {
         ChangeNotifierProvider(
           create: (_) => CartProvider(CartService(_client)),
         ),
+        ChangeNotifierProvider(
+          create: (_) => FavoritesProvider(widget.prefs),
+        ),
       ],
       child: MaterialApp(
-        title: 'E-Commerce',
+        title: 'Shopin',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: Consumer<AuthProvider>(
-          builder: (context, auth, _) =>
-              auth.isLoggedIn ? const MainScreen() : const LoginScreen(),
-        ),
+        home: const WelcomeScreen(),
       ),
     );
   }

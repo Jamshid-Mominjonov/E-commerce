@@ -12,6 +12,43 @@ class CartItem {
   double get total => product.price * quantity;
 }
 
+class ShippingAddress {
+  const ShippingAddress({
+    required this.country,
+    required this.city,
+    required this.postcode,
+    required this.street,
+  });
+
+  final String country;
+  final String city;
+  final String postcode;
+  final String street;
+
+  @override
+  String toString() => '$street, $postcode $city, $country';
+}
+
+enum PaymentType { paypal, mastercard, visa }
+
+class PaymentInfo {
+  const PaymentInfo({
+    required this.type,
+    required this.holder,
+    required this.last4,
+  });
+
+  final PaymentType type;
+  final String holder;
+  final String last4;
+
+  String get label => switch (type) {
+    PaymentType.paypal => 'PayPal',
+    PaymentType.mastercard => 'Mastercard',
+    PaymentType.visa => 'Visa',
+  };
+}
+
 class CartProvider extends ChangeNotifier {
   CartProvider(this._service);
 
@@ -19,6 +56,8 @@ class CartProvider extends ChangeNotifier {
   final Map<int, CartItem> _items = {};
 
   List<Cart> orders = [];
+  ShippingAddress? address;
+  PaymentInfo? payment;
   bool ordersLoading = false;
   bool checkingOut = false;
 
@@ -51,6 +90,21 @@ class CartProvider extends ChangeNotifier {
 
   void remove(Product product) {
     _items.remove(product.id);
+    notifyListeners();
+  }
+
+  void clear() {
+    _items.clear();
+    notifyListeners();
+  }
+
+  void setAddress(ShippingAddress value) {
+    address = value;
+    notifyListeners();
+  }
+
+  void setPayment(PaymentInfo value) {
+    payment = value;
     notifyListeners();
   }
 

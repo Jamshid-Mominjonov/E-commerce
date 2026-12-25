@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../providers/cart_provider.dart';
-import 'cart_screen.dart';
+import '../../core/theme/app_theme.dart';
+import 'categories_screen.dart';
+import 'favorites_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 
@@ -18,38 +18,43 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final count = context.watch<CartProvider>().count;
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [HomeScreen(), CartScreen(), ProfileScreen()],
+        children: const [
+          HomeScreen(),
+          CategoriesScreen(),
+          FavoritesScreen(),
+          ProfileScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
+        height: 64,
+        backgroundColor: Colors.white,
+        indicatorColor: AppColors.indigo.withValues(alpha: 0.12),
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: "Do'kon",
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: AppColors.indigo),
+            label: 'Home',
           ),
           NavigationDestination(
-            icon: Badge(
-              isLabelVisible: count > 0,
-              label: Text('$count'),
-              child: const Icon(Icons.shopping_cart_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: count > 0,
-              label: Text('$count'),
-              child: const Icon(Icons.shopping_cart),
-            ),
-            label: 'Savat',
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view, color: AppColors.indigo),
+            label: 'Categories',
           ),
-          const NavigationDestination(
+          NavigationDestination(
+            icon: Icon(Icons.favorite_border),
+            selectedIcon: Icon(Icons.favorite, color: AppColors.indigo),
+            label: 'Favorites',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
+            selectedIcon: Icon(Icons.person, color: AppColors.indigo),
+            label: 'Profile',
           ),
         ],
       ),

@@ -1,110 +1,149 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/services/product_service.dart';
-import '../../providers/auth_provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/product_provider.dart';
+import '../widgets/cart_button.dart';
 import '../widgets/common.dart';
+import '../widgets/filter_sheet.dart';
 import '../widgets/product_card.dart';
-import 'product_detail_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _search = TextEditingController();
+  bool _searching = false;
+  bool _grid = true;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch(ProductProvider provider) {
+    setState(() => _searching = !_searching);
+    if (!_searching) {
+      _search.clear();
+      provider.search('');
+    }
+  }
+
+  Future<void> _openFilter(ProductProvider provider) async {
+    final result = await showFilterSheet(
+      context,
+      current: provider.filter,
+      maxPrice: provider.highestPrice,
+    );
+    if (result != null) provider.applyFilter(result);
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductProvider>();
-    final user = context.watch<AuthProvider>().user;
-    final theme = Theme.of(context);
+    final products = provider.products;
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Salom, ${user?.name.firstname ?? 'mehmon'}!',
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      Text(
-                        'Bugun nima xarid qilamiz?',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  child: _searching
+                      ? TextField(
+                          controller: _search,
+                          autofocus: true,
+                          onChanged: provider.search,
+                          decoration: const InputDecoration(
+                            hintText: 'Search products',
+                            isDense: true,
+                          ),
+                        )
+                      : const Text(
+                          'Product List',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
                 ),
-                IconButton.filledTonal(
-                  tooltip: provider.sort == SortOrder.asc
-                      ? 'Teskari tartib'
-                      : "To'g'ri tartib",
-                  onPressed: provider.toggleSort,
-                  icon: Icon(
-                    provider.sort == SortOrder.asc
-                        ? Icons.arrow_downward
-                        : Icons.arrow_upward,
-                  ),
+                IconButton(
+                  tooltip: 'Search',
+                  onPressed: () => _toggleSearch(provider),
+                  icon: Icon(_searching ? Icons.close : Icons.search),
                 ),
+                const CartButton(),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                _CategoryTab(
+                  label: 'All',
+                  selected: provider.category == null,
+                  onTap: () => provider.selectCategory(null),
+                ),
+                for (final category in provider.categories)
+                  _CategoryTab(
+                    label: category,
+                    selected: provider.category == category,
+                    onTap: () => provider.selectCategory(category),
+                  ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              onChanged: provider.search,
-              decoration: const InputDecoration(
-                hintText: 'Mahsulot qidirish',
-                prefixIcon: Icon(Icons.search),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 56,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+            child: Row(
               children: [
-                ChoiceChip(
-                  label: const Text('Hammasi'),
-                  selected: provider.category == null,
-                  onSelected: (_) => provider.selectCategory(null),
+                Text(
+                  '${products.length} products',
+                  style: const TextStyle(color: AppColors.textGrey),
                 ),
-                for (final category in provider.categories) ...[
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(category),
-                    selected: provider.category == category,
-                    onSelected: (_) => provider.selectCategory(category),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Filter',
+                  onPressed: () => _openFilter(provider),
+                  icon: Badge(
+                    isLabelVisible: provider.filter.isActive,
+                    backgroundColor: AppColors.orange,
+                    smallSize: 8,
+                    child: const Icon(Icons.tune, size: 20),
                   ),
-                ],
+                ),
+                IconButton(
+                  tooltip: _grid ? 'List view' : 'Grid view',
+                  onPressed: () => setState(() => _grid = !_grid),
+                  icon: Icon(
+                    _grid ? Icons.view_list_outlined : Icons.grid_view,
+                    size: 20,
+                  ),
+                ),
               ],
             ),
           ),
-          Expanded(child: _ProductGrid(provider: provider)),
+          Expanded(child: _buildBody(provider)),
         ],
       ),
     );
   }
-}
 
-class _ProductGrid extends StatelessWidget {
-  const _ProductGrid({required this.provider});
-
-  final ProductProvider provider;
-
-  @override
-  Widget build(BuildContext context) {
-    if (provider.loading && provider.products.isEmpty) {
+  Widget _buildBody(ProductProvider provider) {
+    if (provider.loading && provider.all.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (provider.error != null && provider.products.isEmpty) {
+    if (provider.error != null && provider.all.isEmpty) {
       return ErrorView(message: provider.error!, onRetry: provider.load);
     }
     final products = provider.products;
@@ -112,30 +151,77 @@ class _ProductGrid extends StatelessWidget {
       onRefresh: provider.load,
       child: products.isEmpty
           ? ListView(
-              children: const [
-                SizedBox(height: 120),
-                Center(child: Text('Mahsulot topilmadi')),
+              children: [
+                const SizedBox(height: 100),
+                const Center(child: Text('No products found')),
+                if (provider.filter.isActive)
+                  Center(
+                    child: TextButton(
+                      onPressed: provider.resetFilter,
+                      child: const Text('Reset filters'),
+                    ),
+                  ),
               ],
             )
-          : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          : _grid
+          ? GridView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 240,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.62,
+                maxCrossAxisExtent: 220,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 16,
+                childAspectRatio: 0.72,
               ),
               itemCount: products.length,
-              itemBuilder: (context, index) => ProductCard(
-                product: products[index],
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ProductDetailScreen(product: products[index]),
-                  ),
-                ),
-              ),
+              itemBuilder: (context, index) =>
+                  ProductCard(product: products[index]),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              itemCount: products.length,
+              separatorBuilder: (_, _) => const Divider(color: AppColors.line),
+              itemBuilder: (context, index) =>
+                  ProductRow(product: products[index]),
             ),
+    );
+  }
+}
+
+class _CategoryTab extends StatelessWidget {
+  const _CategoryTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.textDark : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Text(
+          label[0].toUpperCase() + label.substring(1),
+          style: TextStyle(
+            fontSize: 13,
+            color: selected ? AppColors.textDark : AppColors.textGrey,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
     );
   }
 }
