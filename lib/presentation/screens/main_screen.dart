@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/cart_provider.dart';
 import 'categories_screen.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
@@ -15,6 +18,17 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _tab = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final user = Provider.of<AuthProvider>(context).user;
+    if (user != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => context.read<CartProvider>().attach(user.id),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

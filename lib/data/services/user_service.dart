@@ -24,6 +24,9 @@ class UserService {
   Future<Map<String, dynamic>> updateUser(User user) =>
       _client.put(ApiConstants.user(user.id), user.toJson());
 
+  Future<Map<String, dynamic>> patchUser(int id, Map<String, dynamic> fields) =>
+      _client.patch(ApiConstants.user(id), fields);
+
   Future<Map<String, dynamic>> deleteUser(int id) =>
       _client.delete(ApiConstants.user(id));
 }

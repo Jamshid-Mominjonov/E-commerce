@@ -49,7 +49,10 @@ class _ECommerceAppState extends State<ECommerceApp> {
           create: (_) => ProductProvider(ProductService(_client))..load(),
         ),
         ChangeNotifierProvider(
-          create: (_) => CartProvider(CartService(_client)),
+          create: (_) => CartProvider(
+            CartService(_client),
+            lookup: ProductService(_client).getProduct,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => FavoritesProvider(widget.prefs),

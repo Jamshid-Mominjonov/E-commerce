@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/utils/jwt.dart';
 import '../data/models/models.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/user_service.dart';
@@ -39,6 +40,20 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<User?> _resolveUser(String token, String username) async {
+    final id = userIdFromToken(token);
+    if (id != null) {
+      try {
+        return await _userService.getUser(id);
+      } catch (_) {}
+    }
+    final users = await _userService.getUsers();
+    for (final u in users) {
+      if (u.username == username) return u;
+    }
+    return null;
+  }
+
   Future<bool> login(String username, String password) async {
     loading = true;
     error = null;
@@ -47,10 +62,8 @@ class AuthProvider extends ChangeNotifier {
       final auth = await _authService.login(
         LoginRequest(username: username.trim(), password: password),
       );
-      final users = await _userService.getUsers();
-      final match = users.where((u) => u.username == username.trim());
       token = auth.token;
-      user = match.isEmpty ? null : match.first;
+      user = await _resolveUser(auth.token, username.trim());
       await _prefs.setString(_tokenKey, auth.token);
       if (user != null) await _prefs.setInt(_userKey, user!.id);
       return true;
@@ -63,9 +76,56 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<String?> checkAvailability({
+    required String username,
+    required String email,
+  }) async {
+    final users = await _userService.getUsers();
+    final name = username.trim().toLowerCase();
+    final mail = email.trim().toLowerCase();
+    if (users.any((u) => u.username.toLowerCase() == name)) {
+      return 'This username is already taken';
+    }
+    if (users.any((u) => u.email.toLowerCase() == mail)) {
+      return 'This email is already registered';
+    }
+    return null;
+  }
+
   Future<int> register(User newUser) async {
+    final problem = await checkAvailability(
+      username: newUser.username,
+      email: newUser.email,
+    );
+    if (problem != null) throw Exception(problem);
     final response = await _userService.addUser(newUser);
     return (response['id'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<User?> findByEmail(String email) async {
+    final mail = email.trim().toLowerCase();
+    final users = await _userService.getUsers();
+    for (final u in users) {
+      if (u.email.toLowerCase() == mail) return u;
+    }
+    return null;
+  }
+
+  Future<void> resetPassword(int userId, String password) async {
+    await _userService.patchUser(userId, {'password': password});
+  }
+
+  Future<void> updateProfile(User updated) async {
+    await _userService.updateUser(updated);
+    user = updated;
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount() async {
+    final current = user;
+    if (current == null) return;
+    await _userService.deleteUser(current.id);
+    await logout();
   }
 
   Future<void> logout() async {

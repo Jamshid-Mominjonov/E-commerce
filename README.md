@@ -13,8 +13,9 @@ UI [Overflow: Online Shop user flow](https://overflow.io/s/W2U581Q9/) asosida: W
 - Login (`POST /auth/login`), demo: `mor_2314` / `83r5^_`
 - Platzi Store kabi: mahsulotlar ro'yxati (grid/list), kategoriyalar sahifasi va kategoriya mahsulotlari (`GET /products/categories`, `GET /products/category/{name}`), nom bo'yicha qidiruv, narx oralig'i, reyting va saralash filtrlari, o'xshash mahsulotlar, sevimlilar
 - Mahsulot sahifasi (`GET /products/{id}`), miqdor tanlash
-- Savat va buyurtma berish (`POST /carts`)
-- Profil (`GET /users`) va buyurtmalar tarixi (`GET /carts/user/{id}`)
+- **Login:** `POST /auth/login`, JWT ichidagi `sub` orqali foydalanuvchi aniqlanadi (`GET /users/{id}`), token saqlanadi va har so'rovga `Authorization` qo'shiladi
+- **Users:** ro'yxatdan o'tish (`POST /users`, username/email bandligini `GET /users` bilan tekshirish), profilni tahrirlash (`PUT /users/{id}`), akkauntni o'chirish (`DELETE /users/{id}`), parolni tiklash oqimi (email bo'yicha qidirish + `PATCH /users/{id}`)
+- **Cart:** savat serverga sinxronlanadi — kirishda oxirgi savat tiklanadi (`GET /carts/user/{id}`), o'zgarishlar `POST`/`PUT /carts/{id}`, bo'shatish `DELETE /carts/{id}`; buyurtma berish `POST /carts`; buyurtmalar tarixi va buyurtma tafsilotlari (`GET /carts/{id}`), "Order again"
 
 ## Loyiha tuzilmasi
 ```

@@ -53,6 +53,7 @@ class CartScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ScreenTitle('Your Cart', subtitle: '${cart.count} items'),
+                _SyncStatus(cart: cart),
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -156,6 +157,52 @@ class CartScreen extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _SyncStatus extends StatelessWidget {
+  const _SyncStatus({required this.cart});
+
+  final CartProvider cart;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text;
+    final IconData icon;
+    if (cart.userId == null) {
+      text = 'Not synced: sign in to save your cart';
+      icon = Icons.cloud_off_outlined;
+    } else if (cart.syncing) {
+      text = 'Syncing with server...';
+      icon = Icons.cloud_sync_outlined;
+    } else if (cart.syncError != null) {
+      text = 'Sync failed: ${cart.syncError}';
+      icon = Icons.error_outline;
+    } else {
+      text = cart.serverCartId == null
+          ? 'Synced with server'
+          : 'Synced with server · cart #${cart.serverCartId}';
+      icon = Icons.cloud_done_outlined;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: AppColors.textGrey),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textGrey, fontSize: 12),
+            ),
+          ),
+          if (cart.syncError != null)
+            TextButton(onPressed: cart.push, child: const Text('Retry')),
+        ],
+      ),
     );
   }
 }

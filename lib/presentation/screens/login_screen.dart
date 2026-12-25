@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../widgets/common.dart';
 import 'main_screen.dart';
+import 'password_reset_screens.dart';
 import 'sign_up_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -120,7 +121,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PasswordResetScreen(
+                      initialEmail: _username.text.contains('@')
+                          ? _username.text
+                          : '',
+                    ),
+                  ),
+                ),
+                child: const Text('Forgot password?'),
+              ),
+            ),
+            const SizedBox(height: 8),
             Text(
               'Demo: ${ApiConstants.demoUsername} / '
               '${ApiConstants.demoPassword}',
